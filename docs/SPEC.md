@@ -984,3 +984,15 @@ Every roster person ends as **Signed**, **Not signed**, or **Absent**.
 - **Tagline:** "Every talk. Every signature. Every time."
 - Set in one place: `src/content/brand.ts` (plus `appName` in `capacitor.config.ts`). The real artwork comes from a
   designer working from these directions.
+
+## Shown inside a company's own system (built 2026-12-05)
+- **Why:** a company with its own ops system wants the whole app in it (a Safety page), not just data.
+- **How:** the company's system shows the app in a frame. Which sites may do that is deployment config, never code:
+  `NEXT_PUBLIC_EMBED_ORIGINS` (comma-separated web addresses). Not set = no other site may show it. Inside any other
+  site the app shows "can't be shown inside this site" and a button to open it on its own (stops clickjacking).
+  Rules: `src/core/embed.ts`; guard: `src/components/EmbedGuard.tsx` (the preview swaps it for a pass-through,
+  since the preview itself runs in a frame).
+- **Sign-in:** the same email code, typed inside the frame; once per device and browser.
+- **The site must be public:** a host-level login (Vercel's) can't show inside another site.
+- **The frame needs** `allow="geolocation; camera; microphone; clipboard-write"` so GPS, hazard photos and read-aloud
+  work.

@@ -5,6 +5,7 @@ import { SessionProvider, useSession } from "@/lib/session";
 import { applyTheme, rememberedTheme } from "@/lib/theme";
 import { Toaster } from "./toast";
 import { startOfflineApp } from "@/lib/offlineApp";
+import { EmbedGuard } from "./EmbedGuard";
 
 /** Keeps the page in the current company's colors (Admin → Brand). */
 function CompanyColors() {
@@ -23,5 +24,5 @@ function OfflineApp() {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  return <SessionProvider><CompanyColors /><OfflineApp />{children}<Toaster /></SessionProvider>;
+  return <EmbedGuard><SessionProvider><CompanyColors /><OfflineApp />{children}<Toaster /></SessionProvider></EmbedGuard>;
 }

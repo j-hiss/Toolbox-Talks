@@ -26,6 +26,8 @@ export default defineConfig({
   resolve: {
     alias: [
       ...(process.env.PREVIEW_PUBLISH ? [{ find: /^@\/app\/checkin\/page$/, replacement: here("stubs/checkin-page.tsx") }] : []),
+      // The preview is itself shown inside the artifact viewer, so the embed check is off here (real rules: src/core/embed.ts).
+      { find: /^\.\/EmbedGuard$/, replacement: here("stubs/embed-guard.tsx") },
       { find: /^next\/link$/, replacement: here("shims/link.tsx") },
       { find: /^next\/navigation$/, replacement: here("shims/navigation.ts") },
       { find: /^@\/lib\/supabase$/, replacement: here("demo/supabase.ts") },
