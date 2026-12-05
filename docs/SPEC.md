@@ -645,6 +645,17 @@ Every roster person ends as **Signed**, **Not signed**, or **Absent**.
   false` closes it (never deleted). Job IDs are unique per company and can also be typed on a jobsite. 600 calls an
   hour per key, 10 live keys per company, keys can be revoked at once. A paused company's calls are refused.
 - **Not yet:** the job ID isn't printed on talk records (records keep the jobsite name they were saved with).
+- **Batch + map pins (migration 0059, 2026-12-05):** `POST <project>/rest/v1/rpc/crm_jobsites` with
+  `{"key", "source", "jobs": [{"job_id", "address", "name", "active", "latitude", "longitude"}]}`, up to 500 jobs per
+  call, counted as one call toward the 600 an hour. Each job saves or fails on its own and comes back as
+  `{"job_id", "jobsite_id", "result": created|updated|skipped|error, "message"}` plus totals. A closed job that isn't
+  here yet is skipped (a first load of finished jobs shouldn't make thousands of closed jobsites). A map point is both
+  or neither and in range; sent = saved, not sent = the pin stays unless the address changed. The upsert key is the
+  job ID per company; `source` is a label. Single and batch go through one shared upsert, so they can't disagree.
+- **No address lookup:** a job sent without a map point gets none from us (no geocoding service). It gets the
+  phone's GPS when a talk is given there, like any jobsite without a pin.
+- **Names:** admins can rename a jobsite in Admin, but the CRM's next update sends its name again. The CRM is the
+  source of truth for jobs it sends.
 
 ## Crew hazard and near-miss reports (built, migration 0055)
 - **Why:** workers see hazards every day; giving anyone a fast, optionally anonymous way to say so is cheap and

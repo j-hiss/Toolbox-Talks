@@ -924,10 +924,42 @@ async function main() {
       await post(keyB, { job_id: "EX-1001", address: "9 Other Rd" });
       check("Two companies can use the same job ID without touching each other", (await db.query("select count(*)::int as n from public.jobsites where external_id = 'EX-1001'")).rows[0].n === 2
         && (await db.query("select address from public.jobsites where company_id = $1 and external_id = 'EX-1001'", [coA])).rows[0].address === "2 Example Ave, Exampletown, FL 33900");
+      // Batch + map pins (0059).
+      const batch = async (k, jobs) => (await as(null, "select public.crm_jobsites(key => $1, jobs => $2::jsonb, source => 'example-crm') as r", [k, JSON.stringify(jobs)])).rows[0].r;
+      const b1 = await batch(key, [
+        { job_id: "EX-B1", name: "Example – 10 Batch St", address: "10 Batch St, Exampletown, FL 33900", active: true, latitude: 26.58, longitude: -81.94 },
+        { job_id: "EX-B2", name: "Example – 11 Batch St", address: "11 Batch St, Exampletown, FL 33900" },
+        { job_id: "EX-B3", name: "Done – 12 Batch St", address: "12 Batch St, Exampletown, FL 33900", active: false },
+        { job_id: "EX-B4", address: "13 Batch St", latitude: 26.5 },
+        { job_id: "", address: "14 Batch St" },
+      ]);
+      const pin1 = (await db.query("select latitude, longitude, company_id, external_source from public.jobsites where company_id = $1 and external_id = 'EX-B1'", [coA])).rows[0];
+      check("A batch saves each job on its own: created with its pin, a new closed job skipped, bad rows come back as errors with a reason",
+        b1.created === 2 && b1.skipped === 1 && b1.errors === 2 && b1.results.length === 5
+        && pin1?.latitude === 26.58 && pin1.longitude === -81.94 && pin1.company_id === coA && pin1.external_source === "example-crm"
+        && b1.results[2].result === "skipped" && (await db.query("select count(*)::int as n from public.jobsites where external_id = 'EX-B3'")).rows[0].n === 0
+        && /together/.test(b1.results[3].message) && /job ID/.test(b1.results[4].message));
+      const b2 = await batch(key, [
+        { job_id: "EX-B1", name: "Example – 10 Batch St", address: "10 Batch St, Exampletown, FL 33900", active: false },
+        { job_id: "EX-B2", name: "Example – 11 Batch St", address: "15 Moved St, Exampletown, FL 33900", latitude: 26.6, longitude: -81.9 },
+      ]);
+      const s1 = (await db.query("select active, latitude from public.jobsites where company_id = $1 and external_id = 'EX-B1'", [coA])).rows[0];
+      const s2 = (await db.query("select address, latitude from public.jobsites where company_id = $1 and external_id = 'EX-B2'", [coA])).rows[0];
+      check("Sending the same job IDs again updates, never duplicates; closing keeps the pin; a new pin is saved", b2.updated === 2 && b2.created === 0
+        && (await db.query("select count(*)::int as n from public.jobsites where company_id = $1 and external_id in ('EX-B1', 'EX-B2')", [coA])).rows[0].n === 2
+        && s1.active === false && s1.latitude === 26.58 && s2.address === "15 Moved St, Exampletown, FL 33900" && s2.latitude === 26.6);
+      check("A batch is refused whole for a wrong key, no list, or more than 500 jobs", await fails(() => batch("ttk_" + "0".repeat(40), [{ job_id: "EX-X", address: "x" }]))
+        && await fails(() => batch(key, [])) && await fails(() => as(null, "select public.crm_jobsites(key => $1, jobs => '{}'::jsonb)", [key]))
+        && await fails(() => batch(key, Array.from({ length: 501 }, (_, i) => ({ job_id: `EX-M${i}`, address: "x" })))));
+      check("A batch lands only in the key's company", (await as(userB, "select id from public.jobsites where external_id like 'EX-B%'")).rows.length === 0
+        && (await db.query("select count(*)::int as n from public.jobsites where external_id like 'EX-B%' and company_id <> $1", [coA])).rows[0].n === 0);
+      check("The shared pieces can't be called directly", await fails(() => as(null, "select private.crm_use_key($1)", [key]))
+        && await fails(() => as(userA, "select private.crm_upsert_jobsite($1, 'EX-P', 'x', null, true, 'x', null, null, false)", [coA])));
       const kid = (await as(userA, "select id from public.company_api_keys where company_id = $1", [coA])).rows[0].id;
       check("Another company can't revoke A's key", await fails(() => as(userB, "select public.revoke_api_key($1, $2)", [coA, kid])));
       await as(userA, "select public.revoke_api_key($1, $2)", [coA, kid]);
-      check("A revoked key stops at once", await fails(() => post(key, { job_id: "EX-1001", address: "3 Example" })));
+      check("A revoked key stops at once, single or batch", await fails(() => post(key, { job_id: "EX-1001", address: "3 Example" }))
+        && await fails(() => batch(key, [{ job_id: "EX-B9", address: "x" }])));
       await db.query("update public.company_api_keys set window_start = now(), window_count = 600 where company_id = $1", [coB]);
       check("A key is limited to 600 calls an hour", await fails(() => post(keyB, { job_id: "EX-9", address: "x" })));
     }
@@ -1496,7 +1528,7 @@ async function main() {
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} isolation checks passed`);
   // Guard against a run that "passes" because checks silently stopped running.
-  const EXPECTED = 523;
+  const EXPECTED = 528;
   if (results.length < EXPECTED) {
     console.error(`Expected at least ${EXPECTED} checks, ran ${results.length}`);
     process.exit(1);
