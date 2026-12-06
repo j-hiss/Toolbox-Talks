@@ -1,6 +1,7 @@
 "use client";
 
 // Small shared UI pieces, styled from the prototype's tokens (globals.css). Phone-first: big tap targets.
+import { PasswordSetting } from "./PasswordSetting";
 import { AccountBanner } from "./AccountBanner";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -244,6 +245,7 @@ function TabIcon({ icon, on, size = 22 }: { icon: string; on: boolean; size?: nu
 
 /** The side menu on a big screen (1024px+): the same tabs, listed down the left edge under the company name. */
 function SideNav({ name }: { name: string }) {
+  const s = useSession();
   const tabs = useTabs();
   const active = useActive();
   return (
@@ -265,7 +267,16 @@ function SideNav({ name }: { name: string }) {
           );
         })}
       </ul>
-      <div className="mt-auto px-2 text-fg"><Wordmark height={30} /><p className="mt-2 text-xs text-muted">{BRAND.tagline}</p></div>
+      <div className="mt-auto px-2 text-fg">
+        {s.user && (
+          <div className="mb-5 border-b border-line/60 pb-4 text-xs text-muted">
+            <p className="truncate" title={s.user.email ?? undefined}>{s.user.email}</p>
+            <p className="mt-1.5 flex gap-3"><PasswordSetting email={s.user.email} compact />
+              <button type="button" className="font-semibold text-fg underline-offset-4 hover:underline" onClick={() => s.signOut()}>Sign out</button></p>
+          </div>
+        )}
+        <Wordmark height={30} /><p className="mt-2 text-xs text-muted">{BRAND.tagline}</p>
+      </div>
     </nav>
   );
 }

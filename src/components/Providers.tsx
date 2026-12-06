@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { SessionProvider, useSession } from "@/lib/session";
 import { applyTheme, rememberedTheme } from "@/lib/theme";
-import { Toaster } from "./toast";
+import { Toaster, toast } from "./toast";
 import { startOfflineApp } from "@/lib/offlineApp";
 import { EmbedGuard } from "./EmbedGuard";
 
@@ -19,7 +19,9 @@ function CompanyColors() {
 
 /** Website and installed web app: keep this build's files on the device so it opens with no signal. */
 function OfflineApp() {
-  useEffect(() => { startOfflineApp(); }, []);
+  useEffect(() => {
+    startOfflineApp(() => toast("A new version of the app is ready.", { action: { label: "Reload", run: () => location.reload() } }));
+  }, []);
   return null;
 }
 

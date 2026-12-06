@@ -1000,8 +1000,9 @@ Every roster person ends as **Signed**, **Not signed**, or **Absent**.
 ## Password sign-in (built 2026-12-06)
 - **Why:** offices that already sign in to their own system with email and password (Joe's ask, for using the app
   inside RomanOS) don't want to wait for an email code every time.
-- **How:** anyone signed in sets a password from **Password** next to "Signed in as" (company home, employee home,
-  trainer and partner portals). Then "Sign in with a password instead" on the sign-in page. The browser remembers
+- **How:** anyone signed in sets or changes a password from **Set or change password** next to "Signed in as"
+  (company home, employee home, trainer and partner portals) or **Change password** under their email in the side
+  menu on a big screen (every page, including inside a company's own system). Then "Sign in with a password instead" on the sign-in page. The browser remembers
   which way it last used (a convenience only).
 - **Rules (src/core/password.ts):** at least 10 characters (a phrase works), under 72 bytes, not the email, not one
   character repeated, typed twice. The server's own minimum is 10 too (`minimum_password_length`; set the same in the
@@ -1013,4 +1014,6 @@ Every roster person ends as **Signed**, **Not signed**, or **Absent**.
   It never makes an account and never says whether the email has one ("If that email has an account, we sent a code").
 - **Not done:** usernames instead of emails (they let outsiders test which names exist); Google sign-in (offered,
   not chosen yet).
-
+- **New version while open (2026-12-06):** a page left open (a tab, or the app inside another system) checks for a
+  new build when it comes back into view; when one takes over, a note says "A new version of the app is ready" with
+  Reload. Before this, an open page kept running the old code until a manual reload (Joe hit this testing the reset).
