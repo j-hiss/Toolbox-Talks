@@ -112,12 +112,12 @@ function Records({ m }: { m: Membership }) {
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {teams.length > 1 && (
-              <select aria-label="Team" className={`${inputClass} w-auto py-2`} value={team} onChange={(e) => setTeam(e.target.value)}>
+              <select aria-label="Team" className={`${inputClass} w-auto max-w-xs py-2`} value={team} onChange={(e) => setTeam(e.target.value)}>
                 <option value="all">All teams</option>
                 {teams.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             )}
-            <select aria-label="Type of talk" className={`${inputClass} w-auto py-2`} value={type} onChange={(e) => setType(e.target.value as RecordFilter)}>
+            <select aria-label="Type of talk" className={`${inputClass} w-auto max-w-xs py-2`} value={type} onChange={(e) => setType(e.target.value as RecordFilter)}>
               {RECORD_FILTERS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
             </select>
             <label className="flex min-h-11 items-center gap-2 text-sm">
@@ -133,18 +133,22 @@ function Records({ m }: { m: Membership }) {
             const len = first.period_weeks ?? 1;
             return (
               <section key={k} className="mt-5">
-                <h3 className="sticky top-[3.6rem] z-10 -mx-4 flex items-baseline gap-2 bg-bg/95 px-4 py-2 backdrop-blur">
+                <h3 className="sticky top-[3.6rem] z-10 -mx-4 flex lg:top-0 items-baseline gap-2 bg-bg/95 px-4 py-2 backdrop-blur">
                   {wk ? <b className="font-display text-[17px] font-extrabold tracking-[-0.01em]">{weekNumbers({ n: wk, weeks: len })}</b> : null}
                   <span className="text-sm text-muted tabular-nums">{periodLabel(monday, len)}</span>
                   <span className="ml-auto rounded-full bg-fg/[0.06] px-2.5 py-0.5 text-[13px] font-semibold tabular-nums text-muted">{list.length} talk{list.length === 1 ? "" : "s"}</span>
                 </h3>
+                {/* Computers: the same rows as a table (date · talk · team and place · attendance). */}
+                <div aria-hidden className="mt-1 hidden grid-cols-[3rem_minmax(0,2fr)_minmax(0,1.3fr)_14rem] gap-5 px-3 pb-1 text-xs font-semibold text-muted lg:grid">
+                  <span>Day</span><span>Talk</span><span>Team and place</span><span>Attendance</span>
+                </div>
                 <ul className="mt-1 flex flex-col gap-2">
                   {list.map((r) => {
                     const c = countStatuses(r.statuses.map((status) => ({ status })));
                     const held = new Date(r.held_at);
                     return (
                       <li key={r.id}>
-                        <Link href={`/record/#${r.id}`} className="flex gap-3 rounded-xl bg-surface shadow-card p-3 hover:ring-2 hover:ring-brand">
+                        <Link href={`/record/#${r.id}`} className="flex gap-3 rounded-xl bg-surface shadow-card p-3 hover:ring-2 hover:ring-brand lg:grid lg:grid-cols-[3rem_minmax(0,2fr)_minmax(0,1.3fr)_14rem] lg:items-center lg:gap-5">
                           {/* The day it was held, like a page in the logbook. */}
                           <span aria-hidden className="flex w-12 shrink-0 flex-col items-center justify-center self-start rounded-lg bg-brand-soft py-1.5 text-brand-text">
                             <span className="text-[11px] font-semibold leading-none">{held.toLocaleDateString(undefined, { weekday: "short" })}</span>
@@ -158,13 +162,18 @@ function Records({ m }: { m: Membership }) {
                             </span>
                             <RecordBadges r={r} className="mt-1" />
                             {r.makeup_for_week && <MakeupTag weekStart={r.makeup_for_week} reason={r.makeup_reason} pill={false} />}
-                            <small className="block text-muted tabular-nums">
+                            <small className="block text-muted tabular-nums lg:hidden">
                               <span className="sr-only">{when(r.held_at)} · </span>
                               <span aria-hidden>{held.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>{r.team_name ? ` · ${r.team_name}` : ""}{r.jobsite_name ? ` · ${r.jobsite_name}` : ""}
                             </small>
-                            <AttendanceBar c={c} />
-                            <small className="mt-1 block text-[13px] tabular-nums">{signedSummary(c)}</small>
+                            <span className="lg:hidden"><AttendanceBar c={c} /><small className="mt-1 block text-[13px] tabular-nums">{signedSummary(c)}</small></span>
                           </span>
+                          <span aria-hidden className="hidden min-w-0 text-sm lg:block">
+                            <span className="block truncate font-semibold">{r.team_name || "No team"}</span>
+                            <span className="block truncate text-muted">{r.jobsite_name || "No jobsite"}</span>
+                            <span className="block text-xs tabular-nums text-muted">{held.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
+                          </span>
+                          <span className="hidden lg:block"><small className="block text-[13px] tabular-nums">{signedSummary(c)}</small><AttendanceBar c={c} /></span>
                         </Link>
                       </li>
                     );

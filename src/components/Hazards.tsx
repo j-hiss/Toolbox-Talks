@@ -143,7 +143,7 @@ export function HazardList({ companyId, people }: { companyId: string; people: P
     <section aria-label="Crew reports" className="mt-3">
       <p className="text-sm text-muted">Hazards and near misses anyone sent from the app or a jobsite sticker. Each stays &quot;New&quot; until someone writes what was done. Reports never change and aren&apos;t deleted.</p>
       <p className="mt-2 text-sm tabular-nums"><b className={c.waiting ? "text-warn-text" : ""}>{c.waiting}</b> waiting for review · <b>{c.newSince}</b> in the last 7 days ({c.nearMissSince} near {c.nearMissSince === 1 ? "miss" : "misses"})</p>
-      <ul aria-label="Crew reports list" className="mt-2 flex flex-col gap-2">
+      <ul aria-label="Crew reports list" className="mt-2 flex flex-col gap-2 lg:grid lg:grid-cols-2">
         {sortHazards(rows).map((h) => (
           <li key={h.id}>
             <button type="button" onClick={() => setOpen(h)} className={`w-full rounded-xl p-3 text-left text-sm ${h.reviewed_at ? "border border-line" : "bg-surface shadow-card"}`} aria-label={`Open report: ${h.what.slice(0, 40)}`}>

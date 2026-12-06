@@ -161,17 +161,22 @@ export function Shell({ children, nav, tabs = true, lockHeader = false, wide = f
   const s = useSession();
   const name = s.current?.company.name ?? BRAND.name;
   const side = useTabs().length >= 2 && tabs;
-  const width = !tabs ? "max-w-xl md:max-w-2xl" : wide ? "max-w-xl md:max-w-3xl lg:max-w-6xl" : "max-w-xl md:max-w-3xl lg:max-w-4xl";
+  // Phones: one column. Computers: pages with the side menu use the width (tables, two columns); step-by-step pages
+  // (the talk, setup, sign-in) stay a centered, readable column. `wide` is kept for callers; it's the default now.
+  void wide;
+  const width = !tabs ? "max-w-xl md:max-w-2xl lg:max-w-3xl" : "max-w-xl md:max-w-3xl lg:max-w-6xl 2xl:max-w-7xl";
   return (
     <div className={side ? "lg:pl-64" : ""}>
       {side && <SideNav name={name} />}
       <div className={`mx-auto px-4 md:px-8 ${width} ${tabs ? "pb-28 lg:pb-12" : "pb-10"}`}>
-        <header className={`sticky top-[env(safe-area-inset-top,0px)] z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 bar-top border-b border-line/60 bg-bg/75 px-5 py-3 backdrop-blur-xl backdrop-saturate-[1.8] md:-mx-8 md:px-8 ${side ? "lg:justify-end lg:border-transparent" : ""}`}>
+        {/* With the side menu on a computer the bar holds only status and actions: no band across the page. Inside a
+            company's own system the logo goes (its title bar names the page) and the bar stops being a band. */}
+        <header className={`sticky top-[env(safe-area-inset-top,0px)] z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 bar-top border-b border-line/60 bg-bg/75 px-5 py-3 backdrop-blur-xl backdrop-saturate-[1.8] md:-mx-8 md:px-8 ${side ? "bar-flat-lg lg:static lg:justify-end lg:border-transparent lg:bg-transparent lg:shadow-none lg:backdrop-blur-none lg:py-2" : ""} ${lockHeader ? "bar-locked" : "embedded:static embedded:justify-end embedded:border-transparent embedded:bg-transparent embedded:py-1 embedded:shadow-none embedded:backdrop-blur-none"}`}>
           {lockHeader ? (
             // Signing: the logo isn't a way out while a crew member holds the phone.
             <span className="flex min-w-0 items-center gap-2.5"><Mark size={28} /><span className="truncate text-[15px] font-semibold tracking-[-0.005em]">{name}</span></span>
           ) : (
-            <Link href="/" className={`flex min-w-0 items-center gap-2.5 ${side ? "lg:hidden" : ""}`}>
+            <Link href="/" className={`flex min-w-0 items-center gap-2.5 embedded:hidden ${side ? "lg:hidden" : ""}`}>
               <Mark size={28} />
               <span className="truncate text-[15px] font-semibold tracking-[-0.005em]">{name}</span>
             </Link>
@@ -251,7 +256,7 @@ function SideNav({ name }: { name: string }) {
   return (
     <nav aria-label="Menu" className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line/60 bg-surface/60 px-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-6 backdrop-blur-xl lg:flex">
       <Link href="/" className="flex min-w-0 items-center gap-3 px-2">
-        <Mark size={34} />
+        <span className="embedded:hidden"><Mark size={34} /></span>
         <span className="block min-w-0 truncate text-[15px] font-semibold">{name}</span>
       </Link>
       <ul className="mt-8 flex flex-col gap-1">
@@ -275,7 +280,7 @@ function SideNav({ name }: { name: string }) {
               <button type="button" className="font-semibold text-fg underline-offset-4 hover:underline" onClick={() => s.signOut()}>Sign out</button></p>
           </div>
         )}
-        <Wordmark height={30} /><p className="mt-2 text-xs text-muted">{BRAND.tagline}</p>
+        <div className="embedded:hidden"><Wordmark height={30} /><p className="mt-2 text-xs text-muted">{BRAND.tagline}</p></div>
       </div>
     </nav>
   );

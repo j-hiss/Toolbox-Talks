@@ -282,9 +282,13 @@ function PeopleTab({ companyId, people, roles, teams, act }: { companyId: string
               <li key={p.id}>
                 <button className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left hover:bg-bg" onClick={() => setEditing(p)}>
                   <Avatar name={p.full_name} size={36} />
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_8rem] lg:items-center lg:gap-5">
                     <b className="block truncate">{p.full_name}</b>
-                    <small className="text-muted">{isLead(p) ? "Team lead · " : ""}{roleName(p)}</small>
+                    <small className="text-muted lg:hidden">{isLead(p) ? "Team lead · " : ""}{roleName(p)}</small>
+                    {/* Computers: the rest as columns (title · ID · phone · account). */}
+                    <span className="hidden truncate text-sm lg:block">{isLead(p) ? <b className="font-semibold">Team lead · </b> : ""}{roleName(p)}</span>
+                    <span className="hidden truncate text-sm tabular-nums text-muted lg:block">{[p.employee_id ? `ID ${p.employee_id}` : null, p.phone].filter(Boolean).join(" · ") || "—"}</span>
+                    <span className="hidden text-xs text-muted lg:block">{p.user_id ? "Has an app login" : ""}</span>
                   </span>
                   <span aria-hidden className="text-xl text-muted">›</span>
                 </button>

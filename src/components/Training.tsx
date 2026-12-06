@@ -59,7 +59,7 @@ export function Training({ companyId, people, roles, canEdit = true }: { company
       </p>
       <label className="mt-2 flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={onlyAttention} onChange={(e) => setOnlyAttention(e.target.checked)} /> Only people who need attention ({sum.needAttention.length})</label>
 
-      <ul className="mt-2 flex flex-col gap-2">
+      <ul className="mt-2 flex flex-col gap-2 lg:grid lg:grid-cols-2">
         {shown.map((p) => {
           const rows = personTraining(p.id, p.role_id, certs, reqs, today);
           return (

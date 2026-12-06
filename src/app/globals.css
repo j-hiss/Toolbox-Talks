@@ -82,6 +82,10 @@
   }
 }
 
+/* Inside a company's own system (src/components/EmbedGuard.tsx sets data-embedded): its own title bar already names
+   the page, so the app drops its logo bar and brand; the menu, account and actions stay. */
+@custom-variant embedded (&:where(html[data-embedded] *));
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -227,6 +231,9 @@ body {
 .btn-lit:active { background-image: none; box-shadow: inset 0 2px 4px color-mix(in srgb, #000000 18%, transparent); }
 /* Frosted bars: a soft shadow so the page reads as passing under them. */
 .bar-top { box-shadow: 0 8px 24px -20px color-mix(in srgb, var(--fg) 40%, transparent); }
+/* Computers with the side menu (.bar-flat-lg), and inside a company's own system: the top bar is not a band. */
+@media (min-width: 1024px) { .bar-top.bar-flat-lg { box-shadow: none; } }
+html[data-embedded] .bar-top:not(.bar-locked) { box-shadow: none; }
 .bar-bottom { box-shadow: 0 -10px 30px -22px color-mix(in srgb, var(--fg) 45%, transparent), inset 0 1px 0 var(--edge-hi); }
 /* The selected tab's pill: the brand tint with a lit edge. */
 .tab-on { background-image: linear-gradient(180deg, color-mix(in srgb, var(--brand) 22%, var(--surface)), var(--brand-soft)); box-shadow: inset 0 1px 0 var(--edge-hi), 0 0 0 1px color-mix(in srgb, var(--brand) 14%, transparent); }

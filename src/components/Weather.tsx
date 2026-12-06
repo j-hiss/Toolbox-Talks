@@ -296,22 +296,24 @@ function WeatherFull({ c, ctx, point, setting, busy, onRefresh, onClose }: { c: 
   const daylight = ctx.sun ? Math.round((ctx.sun.sunset.getTime() - ctx.sun.sunrise.getTime()) / 60_000) : null;
   return (
     <div className="sheet-in fixed inset-0 z-50 overflow-y-auto bg-bg pt-[env(safe-area-inset-top,0px)] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]" role="dialog" aria-modal="true" aria-label="Full forecast">
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-bg/90 px-4 py-3 backdrop-blur">
+      {/* Computers: the bar and the content share one centered width; content in two columns (now | radar + day). */}
+      <div className="sticky top-0 z-10 bg-bg/90 backdrop-blur"><div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-3 lg:max-w-6xl lg:px-8">
         <button className="flex min-h-10 items-center gap-1.5 rounded-full bg-surface px-3.5 text-sm font-semibold ring-1 ring-line" onClick={onClose}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M15 6l-6 6 6 6" /></svg>
           Back
         </button>
         <p className="truncate text-sm font-semibold">{c.place || "Jobsite weather"}</p>
-      </div>
-      <div className={`mx-auto max-w-xl px-4 ${ctx.heads?.level === "alert" ? "" : ""}`}>
-        <div className={`overflow-hidden rounded-2xl bg-surface shadow-card ${ctx.heads?.level === "alert" ? "wx-ring-alert" : ctx.heads?.level === "caution" ? "wx-ring-caution" : ""}`}>
+      </div></div>
+      <div className="mx-auto max-w-xl px-4 lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:gap-6 lg:px-8">
+        <div className={`overflow-hidden rounded-2xl bg-surface shadow-card lg:sticky lg:top-20 ${ctx.heads?.level === "alert" ? "wx-ring-alert" : ctx.heads?.level === "caution" ? "wx-ring-caution" : ""}`}>
           <Hero c={c} ctx={ctx} busy={busy} old={ctx.old} onRefresh={onRefresh} tall />
           <AlertBanners c={c} detail />
           <Summary text={ctx.summary} />
           <HourStrip hours={c.hours} sun={ctx.sun} firstIsNow={c.day === "today"} />
         </div>
 
-        <h2 className="mt-6 mb-2 px-1 text-base font-semibold">Radar</h2>
+        <div>
+        <h2 className="mt-6 mb-2 px-1 text-base font-semibold lg:mt-0">Radar</h2>
         <div className="overflow-hidden rounded-2xl bg-surface shadow-card pt-3">
           <RadarMap latitude={point.latitude} longitude={point.longitude} height={340} areas={ctx.areas} />
         </div>
@@ -329,6 +331,7 @@ function WeatherFull({ c, ctx, point, setting, busy, onRefresh, onClose }: { c: 
           <div className="pt-3"><Notes c={c} setting={setting} /></div>
         </div>
         <p className="mt-3 px-1 text-xs text-muted">Forecast and alerts from the National Weather Service. Information for the team; the team lead decides.</p>
+        </div>
       </div>
     </div>
   );

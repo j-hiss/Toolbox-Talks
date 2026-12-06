@@ -64,7 +64,7 @@ export function IssuesList({ companyId }: { companyId: string }) {
       {list.length === 0 ? (
         <p className="mt-4 text-sm text-muted">{show === "open" ? "Nothing open. Issues the team raises at a talk show up here." : "Nothing fixed yet."}</p>
       ) : (
-        <ul className="mt-3 flex flex-col gap-2">
+        <ul className="mt-3 flex flex-col gap-2 lg:grid lg:grid-cols-2">
           {list.map((i) => {
             const late = isOverdue(i);
             return (

@@ -1025,3 +1025,13 @@ Every roster person ends as **Signed**, **Not signed**, or **Absent**.
 - **Find nearest:** standing on a pinned jobsite picks it; otherwise the closest five are listed with distances.
 - Searches only the company's own list: no address lookup service, nothing leaves the phone.
 
+## Computer screens (2026-12-06)
+- Phones keep the one-column layout. On a computer (1024px+), pages with the side menu use the width (up to 72rem):
+  Records as a table (day · talk · team and place · attendance), People with columns (title · ID and phone · app
+  login), crew reports, issues and training cards two across; Home stays two columns.
+- Step-by-step pages without the side menu (the talk, setup, sign-in) stay one centered, readable column (48rem).
+- The top bar is no longer a translucent band across a computer screen; the full forecast centers its bar with its
+  content and shows "now" beside radar and the work day.
+- **Inside a company's own system** (allowed embed): no logo bar and no Tuvant brand in the menu, since the host's
+  title bar already names the page; menu, account, offline status and actions stay.
+
