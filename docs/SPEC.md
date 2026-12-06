@@ -1007,7 +1007,10 @@ Every roster person ends as **Signed**, **Not signed**, or **Absent**.
   character repeated, typed twice. The server's own minimum is 10 too (`minimum_password_length`; set the same in the
   hosted project: Authentication → Providers → Email).
 - **Never a password sign-up:** new accounts always start with an email code, so every email is proven before a
-  password can be set. Forgot it: sign in with a code and set a new one. A failed sign-in never says which part was wrong.
+  password can be set. A failed sign-in never says which part was wrong.
+- **Forgot password (2026-12-06):** "Forgot password?" under the password field: email → 6-digit code → new password,
+  all on the sign-in page (no reset link to tap, so it works in the phone apps and inside a company's own system).
+  It never makes an account and never says whether the email has one ("If that email has an account, we sent a code").
 - **Not done:** usernames instead of emails (they let outsiders test which names exist); Google sign-in (offered,
   not chosen yet).
 
