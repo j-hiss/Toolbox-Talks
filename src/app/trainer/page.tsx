@@ -3,6 +3,7 @@
 // Trainer portal (/trainer/): for an outside trainer a company invited. Shows each company that invited this email
 // and the people it gave the trainer (name and job title only). The trainer sends in a card for a person; it waits until
 // the company's owner or admin approves it. Nothing else of the company is visible here. Data: src/lib/data/trainers.ts.
+import { PasswordSetting } from "@/components/PasswordSetting";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -184,7 +185,7 @@ function Portal({ userId, email, member, partner, signOut }: { userId: string | 
 
       </>}
 
-      <div className="mt-8"><Button variant="ghost" onClick={() => signOut()}>Sign out</Button></div>
+      <div className="mt-8 flex gap-2"><PasswordSetting email={email} /><Button variant="ghost" onClick={() => signOut()}>Sign out</Button></div>
       <p className="mt-4 text-xs text-muted">You see only the names and job titles a company shares with you. Cards you send are kept by that company, even if your access ends.</p>
 
       {open && (

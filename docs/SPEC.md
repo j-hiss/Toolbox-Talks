@@ -992,7 +992,22 @@ Every roster person ends as **Signed**, **Not signed**, or **Absent**.
   site the app shows "can't be shown inside this site" and a button to open it on its own (stops clickjacking).
   Rules: `src/core/embed.ts`; guard: `src/components/EmbedGuard.tsx` (the preview swaps it for a pass-through,
   since the preview itself runs in a frame).
-- **Sign-in:** the same email code, typed inside the frame; once per device and browser.
+- **Sign-in:** the same email code or password, typed inside the frame; once per device and browser.
 - **The site must be public:** a host-level login (Vercel's) can't show inside another site.
 - **The frame needs** `allow="geolocation; camera; microphone; clipboard-write"` so GPS, hazard photos and read-aloud
   work.
+
+## Password sign-in (built 2026-12-06)
+- **Why:** offices that already sign in to their own system with email and password (Joe's ask, for using the app
+  inside RomanOS) don't want to wait for an email code every time.
+- **How:** anyone signed in sets a password from **Password** next to "Signed in as" (company home, employee home,
+  trainer and partner portals). Then "Sign in with a password instead" on the sign-in page. The browser remembers
+  which way it last used (a convenience only).
+- **Rules (src/core/password.ts):** at least 10 characters (a phrase works), under 72 bytes, not the email, not one
+  character repeated, typed twice. The server's own minimum is 10 too (`minimum_password_length`; set the same in the
+  hosted project: Authentication → Providers → Email).
+- **Never a password sign-up:** new accounts always start with an email code, so every email is proven before a
+  password can be set. Forgot it: sign in with a code and set a new one. A failed sign-in never says which part was wrong.
+- **Not done:** usernames instead of emails (they let outsiders test which names exist); Google sign-in (offered,
+  not chosen yet).
+

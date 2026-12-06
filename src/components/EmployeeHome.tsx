@@ -3,6 +3,7 @@
 // Home for an employee account (app role "employee", migration 0022): only their own talk history. They still sign
 // at talks on the presenter's phone; this is where they can look back at what they attended. The database shows them
 // nothing else of the company (no roster, no other people's signatures, no reports).
+import { PasswordSetting } from "./PasswordSetting";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "@/lib/session";
@@ -96,6 +97,7 @@ export function EmployeeHome({ m }: { m: Membership }) {
         <span>Signed in as {s.user?.email}</span>
         <div className="flex gap-2">
           <Link href="/setup/" className="rounded-md border border-line px-2.5 py-1.5 font-semibold text-fg">New company</Link>
+          <PasswordSetting email={s.user?.email} />
           <Button size="sm" variant="ghost" onClick={() => s.signOut()}>Sign out</Button>
         </div>
       </div>

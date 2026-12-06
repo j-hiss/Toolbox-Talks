@@ -10,6 +10,8 @@ const emit = (event: string) => listeners.forEach((l) => l(event, db().session))
 
 const DEMO_USER = { id: "demo-user", email: "demo@toolboxtalks.app" };
 let skippedOnce = false;
+/** The demo user for an email: the preview's own demo account keeps its id, so its company is still there after signing back in. */
+const userFor = (email: string) => (email.toLowerCase() === DEMO_USER.email ? DEMO_USER : { id: `demo-${email.toLowerCase()}`, email });
 /** First load of the preview: sign in automatically. */
 function autoSession() {
   if (!db().session && !skippedOnce) {
@@ -37,10 +39,31 @@ const fakeClient = {
       await tick();
       if (token !== DEMO_CODE) return { data: {}, error: { message: "Invalid code" } };
       const existing = db().session?.user.email === email ? db().session : null;
-      db().session = existing ?? { user: { id: `demo-${email.toLowerCase()}`, email } };
+      db().session = existing ?? { user: userFor(email) };
       save();
       emit("SIGNED_IN");
       return { data: { session: db().session }, error: null };
+    },
+    // Password sign-in: the demo keeps one password per email, set from Home → Password.
+    async signInWithPassword({ email, password }: { email: string; password: string }) {
+      await tick();
+      const pw = (db() as { passwords?: Record<string, string> }).passwords?.[email.toLowerCase()];
+      if (!pw || pw !== password) return { data: {}, error: { message: "Invalid login credentials" } };
+      db().session = { user: userFor(email) };
+      save();
+      emit("SIGNED_IN");
+      return { data: { session: db().session }, error: null };
+    },
+    async updateUser({ password }: { password?: string }) {
+      await tick();
+      const email = db().session?.user.email;
+      if (!email) return { data: {}, error: { message: "Not signed in" } };
+      if (password) {
+        const d = db() as { passwords?: Record<string, string> };
+        d.passwords = { ...(d.passwords ?? {}), [email.toLowerCase()]: password };
+        save();
+      }
+      return { data: { user: db().session?.user }, error: null };
     },
     async signOut() {
       db().session = null;

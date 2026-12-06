@@ -3,6 +3,7 @@
 // Insurance partner portal (/partner/, pilot): for an agent, broker or carrier a company invited. Lists the companies
 // that sent summaries and opens one (each open is logged for the company). Counts and rates only: the same view and PDF
 // as the company's own Safety profile (ProfileSummary, buildProfilePdf). Data: src/lib/data/partners.ts.
+import { PasswordSetting } from "@/components/PasswordSetting";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -124,7 +125,7 @@ function Portal({ email, member, trainer, signOut }: { email: string; member: bo
       <PartnerPlanPanel kind="insurance" account={account} credits={credits} />
       <OrgPanel kind="insurance" orgs={orgs} reload={() => { reloadOrgs(); load(); }} myEmail={email} />
       <InviteLinkPanel kind="insurance" defaultName={email} orgs={orgs} />
-      <div className="mt-8"><Button variant="ghost" onClick={() => signOut()}>Sign out</Button></div>
+      <div className="mt-8 flex gap-2"><PasswordSetting email={email} /><Button variant="ghost" onClick={() => signOut()}>Sign out</Button></div>
       <p className="mt-4 text-xs text-muted">Each company sees when you open a summary and can withdraw it or end your access. This app documents safety meetings; it doesn&apos;t certify compliance.</p>
       <Sheet title={ask ? `Ask ${ask.company_name} for a fresh summary` : ""} open={!!ask} onClose={() => setAsk(null)}>
         <div className="flex flex-col gap-3">

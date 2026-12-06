@@ -2,6 +2,7 @@
 
 // Home: this week's talk from the company's own 52-week plan (locked for the week: every crew gives the same one),
 // plus a way to make up a missed week.
+import { PasswordSetting } from "@/components/PasswordSetting";
 import { PlatformLink } from "@/components/PlatformLink";
 import { useTalkLookup } from "@/lib/library";
 import { TopicChip, TopicIcon } from "@/components/TopicIcon";
@@ -235,6 +236,7 @@ function Home({ m }: { m: Membership }) {
         <span>Signed in as {s.user?.email}</span>
         <div className="flex gap-2">
           <Link href="/setup/" className="rounded-md border border-line px-2.5 py-1.5 font-semibold text-fg">New company</Link>
+          <PasswordSetting email={s.user?.email} />
           <Button size="sm" variant="ghost" onClick={() => s.signOut()}>Sign out</Button>
         </div>
       </div>
