@@ -1034,4 +1034,7 @@ Every roster person ends as **Signed**, **Not signed**, or **Absent**.
   content and shows "now" beside radar and the work day.
 - **Inside a company's own system** (allowed embed): no logo bar and no Tuvant brand in the menu, since the host's
   title bar already names the page; menu, account, offline status and actions stay.
+- **Admin → Jobsites with hundreds of places:** "+ Add a place" opens the add form (open by default only when there
+  are none); a search (name, address, job number) over short rows (name · address · job · pinned or not), 50 at a time
+  with "Show 50 more". Tap a row to edit that one place; Done closes it.
 

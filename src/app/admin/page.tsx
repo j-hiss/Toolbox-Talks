@@ -3,6 +3,7 @@
 // Admin setup: people, teams, jobsites, the roles that can give talks, the talks the plan uses, the weekly plan, the
 // safety log, and company info.
 // Owners and admins only.
+import { searchJobsites } from "@/core/jobsiteSearch";
 import { WrittenPrograms } from "@/components/WrittenPrograms";
 import { ReferralOffer } from "@/components/ReferralOffer";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -447,6 +448,16 @@ function JobsitesTab({ companyId, company, jobsites, act, admin }: { companyId: 
   const [fix, setFix] = useState<{ latitude: number; longitude: number; accuracyMeters: number } | null>(null);
   const [locating, setLocating] = useState<string | null>(null); // which form is waiting on GPS: "new" or a jobsite id
   const [msg, setMsg] = useState<string | null>(null);
+  // Hundreds of places once a CRM sends jobs: a search and short rows; one place opens to edit at a time.
+  const [adding, setAdding] = useState(false);
+  const [q, setQ] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [limit, setLimit] = useState(50);
+  const found = useMemo(() => {
+    const term = q.trim();
+    const list = term ? searchJobsites(jobsites, term, null, 500).map((r) => r.site) : [...jobsites].sort((a, b) => a.name.localeCompare(b.name));
+    return list;
+  }, [jobsites, q]);
 
   const locate = async (target: string): Promise<{ latitude: number; longitude: number; accuracyMeters: number } | null> => {
     setMsg(null);
@@ -467,6 +478,9 @@ function JobsitesTab({ companyId, company, jobsites, act, admin }: { companyId: 
         Add the places talks happen: jobsites, and your office or shop. Stand there and tap &quot;Use my location&quot; so the app can
         find the nearest one later. GPS is optional.
       </p>
+      {!adding && jobsites.length > 0 ? (
+        <div className="mt-4"><Button size="sm" variant="soft" onClick={() => setAdding(true)}>+ Add a place</Button></div>
+      ) : (
       <form
         className="mt-4 flex flex-col gap-3 rounded-lg border border-dashed border-line bg-surface p-3"
         onSubmit={(e) => {
@@ -475,7 +489,7 @@ function JobsitesTab({ companyId, company, jobsites, act, admin }: { companyId: 
           if (!n) { setMsg("Give the jobsite a name."); return; }
           act(async () => {
             await addJobsite(companyId, { name: n, kind, address: address.trim(), latitude: fix?.latitude ?? null, longitude: fix?.longitude ?? null });
-            setName(""); setAddress(""); setFix(null); setMsg(null); setKind("site");
+            setName(""); setAddress(""); setFix(null); setMsg(null); setKind("site"); setAdding(false);
           })();
         }}
       >
@@ -489,20 +503,47 @@ function JobsitesTab({ companyId, company, jobsites, act, admin }: { companyId: 
             {locating === "new" ? "Finding you…" : fix ? "Update location" : "Use my location"}
           </Button>
           {fix && <span className="text-sm text-muted tabular-nums">GPS set · within {Math.round(fix.accuracyMeters * 3.28084)} ft</span>}
-          <Button size="sm" type="submit" className="ml-auto">Add</Button>
+          <span className="ml-auto flex gap-2">
+            {jobsites.length > 0 && <Button size="sm" variant="ghost" type="button" onClick={() => setAdding(false)}>Cancel</Button>}
+            <Button size="sm" type="submit">Add</Button>
+          </span>
         </div>
       </form>
+      )}
       {msg && <div className="mt-3"><Notice tone="error">{msg}</Notice></div>}
 
       <GroupHeading aside={`${jobsites.length}`}>Active places</GroupHeading>
       {jobsites.length === 0 ? (
         <p className="mt-3 text-sm text-muted">Nothing added yet.</p>
       ) : (
-        <ul className="mt-3 flex flex-col gap-2">
-          {jobsites.map((j) => {
+        <>
+        <input type="search" aria-label="Search places" placeholder={`Search ${jobsites.length} places by name, address or job number`}
+          className={`${inputClass} mt-3`} value={q} onChange={(e) => { setQ(e.target.value); setLimit(50); }} />
+        {found.length === 0 && <p className="mt-3 text-sm text-muted">No place matches &quot;{q.trim()}&quot;.</p>}
+        <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl bg-surface shadow-card">
+          {found.slice(0, limit).map((j) => {
             const hasGps = j.latitude != null && j.longitude != null;
+            if (openId !== j.id) return (
+              <li key={j.id}>
+                <button type="button" onClick={() => setOpenId(j.id)} aria-expanded={false}
+                  className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left hover:bg-bg lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)_11.5rem_5rem_1rem] lg:gap-5">
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate">{j.name}</b>
+                    <small className="block truncate text-muted lg:hidden">{[j.address !== j.name ? j.address : null, j.external_id ? `Job ${j.external_id}` : null].filter(Boolean).join(" · ") || (j.kind === "office" ? "Office or shop" : "Jobsite")}</small>
+                  </span>
+                  <span className="hidden truncate text-sm text-muted lg:block">{j.address || "No address"}</span>
+                  <span className="hidden truncate text-sm tabular-nums text-muted lg:block">{j.external_id ? `Job ${j.external_id}` : j.kind === "office" ? "Office or shop" : ""}</span>
+                  <span className={`hidden text-xs font-semibold lg:block ${hasGps ? "text-ok-text" : "text-muted"}`}>{hasGps ? "Pinned" : "No pin"}</span>
+                  <span aria-hidden className="text-xl text-muted">›</span>
+                </button>
+              </li>
+            );
             return (
-              <li key={j.id} className="flex flex-col gap-2 rounded-xl bg-surface shadow-card p-3">
+              <li key={j.id} className="flex flex-col gap-2 bg-surface p-3 ring-2 ring-inset ring-brand/40">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-muted">Editing{j.external_id ? ` · from your CRM, job ${j.external_id}` : ""}</span>
+                  <Button size="sm" variant="ghost" onClick={() => setOpenId(null)}>Done</Button>
+                </div>
                 <input
                   aria-label="Jobsite name"
                   defaultValue={j.name}
@@ -586,6 +627,13 @@ function JobsitesTab({ companyId, company, jobsites, act, admin }: { companyId: 
             );
           })}
         </ul>
+        {found.length > limit && (
+          <div className="mt-3 flex items-center gap-3 text-sm text-muted">
+            <span>Showing {limit} of {found.length}.</span>
+            <Button size="sm" variant="ghost" onClick={() => setLimit((l) => l + 50)}>Show 50 more</Button>
+          </div>
+        )}
+        </>
       )}
       <p className="mt-4 text-xs text-muted">Removing a place hides it from new talks. Past records keep it.</p>
       {admin && <CrmConnect companyId={companyId} />}

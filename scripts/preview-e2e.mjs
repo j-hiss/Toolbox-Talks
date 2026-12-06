@@ -123,6 +123,7 @@ const launch = () => chromium.launch({ executablePath: process.env.CHROMIUM_PATH
   log("2 pdf:", JSON.stringify(await q.evaluate(() => window.__saved)));
   // Jobsite QR sticker, then "scanning" it: opening the app with ?site=<id> picks that jobsite.
   await q.click("nav:is([aria-label=Main],[aria-label=Menu]):visible >> text=Admin"); await q.waitForTimeout(600); await q.click("[role=tab]:has-text('Jobsites')"); await q.waitForTimeout(400);
+  await q.locator("[aria-label='Search places'] + ul button[aria-expanded=false]").first().click().catch(() => {}); await q.waitForTimeout(300); // open the first place to edit
   await q.locator("button:has-text('QR sticker')").first().click(); await q.waitForTimeout(1500);
   log("2 qr sticker:", JSON.stringify(await q.evaluate(() => window.__saved)));
   const siteId = await q.evaluate(() => { const d = JSON.parse(localStorage.getItem("tt-preview-db")); return d.jobsites.find((j) => j.active !== false)?.id; });
@@ -892,6 +893,7 @@ const launch = () => chromium.launch({ executablePath: process.env.CHROMIUM_PATH
   await q.screenshot({ path: `${OUT}/e-crm-connect.png`, fullPage: false });
   await crm.locator("button:has-text('Done')").click(); await q.waitForTimeout(300);
   log("29 key listed:", (await crm.locator("ul[aria-label='API keys'] li").first().innerText()).replace(/\s+/g, " "), "| key text gone:", (await q.locator("[aria-label='New API key']").count()) === 0);
+  await q.locator("[aria-label='Search places'] + ul button[aria-expanded=false]").first().click().catch(() => {}); await q.waitForTimeout(300); // open the first place to edit
   const jobField = q.locator("input[aria-label^='Job ID for']").first();
   await jobField.fill("EX-1001"); await jobField.blur(); await q.waitForTimeout(800);
   log("29 job id saved:", await q.evaluate(() => JSON.parse(localStorage.getItem("tt-preview-db")).jobsites.some((j) => j.external_id === "EX-1001")));
@@ -932,6 +934,7 @@ const launch = () => chromium.launch({ executablePath: process.env.CHROMIUM_PATH
   log("31 checklist:", (await q.locator("section[aria-label='Getting started']").innerText().catch(() => "hidden (setup done)")).replace(/\s+/g, " ").slice(0, 160));
   await q.click("nav:is([aria-label=Main],[aria-label=Menu]):visible >> text=Admin"); await q.waitForTimeout(600); await q.click("[role=tab]:has-text('Jobsites')"); await q.waitForTimeout(800);
   await q.evaluate(() => { window.__saved = null; });
+  await q.locator("[aria-label='Search places'] + ul button[aria-expanded=false]").first().click().catch(() => {}); await q.waitForTimeout(300); // open the first place to edit
   await q.locator("button:has-text('QR sticker')").first().click(); await q.waitForTimeout(1500);
   log("31 sticker pdf:", JSON.stringify(await q.evaluate(() => window.__saved)));
   // Scenario 32: weekly email (0056). Preview this week's email; turn my copy off and on.
