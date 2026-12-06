@@ -3,6 +3,7 @@
 // Giving a talk: (choose a missed week, for makeups) → read → who's here → sign → saved. This week's talk is locked:
 // every crew gives the same one. A makeup gives a missed week's talk, keeps today's real date and GPS, and says why. The talk in progress lives in a draft on the phone
 // (src/lib/draft.ts), and the finished record goes through the offline outbox (src/lib/outbox.ts).
+import { JobsiteSearch } from "@/components/JobsiteSearch";
 import { CrewCheckin, collectPhoneSignatures, endCheckin, type TakeSignatures } from "@/components/CrewCheckin";
 import { locationNote, mergeCheckins, reopenTaken } from "@/core/checkin";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -571,10 +572,9 @@ function Crew({ org, draft, update, signedIds }: { org: Org; draft: TalkDraft; u
           </select>
         </Field>
         <Field label="Where" id="jobsite">
-          <select id="jobsite" className={inputClass} value={draft.jobsiteId} onChange={(e) => update({ jobsiteId: e.target.value })}>
-            <option value="">{org.jobsites.length ? "Choose a jobsite or the office" : "No places set up"}</option>
-            {org.jobsites.map((j) => <option key={j.id} value={j.id}>{j.name}{j.kind === "office" ? " (office or shop)" : ""}</option>)}
-          </select>
+          <JobsiteSearch id="jobsite" sites={org.jobsites} value={draft.jobsiteId} onChange={(id) => update({ jobsiteId: id })}
+            emptyLabel="No jobsite" placeholder={org.jobsites.length ? "Type a jobsite, address, job number or the office" : "No places set up"}
+            disabled={org.jobsites.length === 0} />
           {org.jobsites.length === 0 && (
             <Link href="/admin/#jobsites" className="flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-2">Add a jobsite or your office in Admin</Link>
           )}

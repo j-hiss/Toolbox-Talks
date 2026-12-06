@@ -3,6 +3,7 @@
 // Crew hazard and near-miss reports (migration 0055): the form (Home, the employee's Home, and the jobsite sticker
 // page), the reporter's own list, and the office's list with review. Rules: src/core/hazards.ts.
 // Data: src/lib/data/hazards.ts. Sent from the app, a report goes onto the phone first (src/lib/hazardOutbox.ts).
+import { JobsiteSearch } from "./JobsiteSearch";
 import { useCallback, useEffect, useState } from "react";
 import { HAZARD_KINDS, HAZARD_NAME_MAX, HAZARD_WHAT_MAX, HAZARD_WHERE_MAX, hazardCounts, hazardKindName, hazardProblem, reporterLabel, sortHazards, type HazardDraft, type HazardReport } from "@/core/hazards";
 import { hazardPhoto, listHazards, reportHazard, reviewHazard } from "@/lib/data/hazards";
@@ -51,10 +52,8 @@ export function HazardForm({ jobsites = [], askName = false, busy = false, onSen
       </Field>
       {jobsites.length > 0 && (
         <Field label="Jobsite" id="hz-site">
-          <select id="hz-site" className={inputClass} value={d.jobsiteId ?? ""} onChange={(e) => setD({ ...d, jobsiteId: e.target.value || null })}>
-            <option value="">Not at a jobsite / not listed</option>
-            {jobsites.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}
-          </select>
+          <JobsiteSearch id="hz-site" sites={jobsites} value={d.jobsiteId ?? ""} onChange={(id) => setD({ ...d, jobsiteId: id || null })}
+            emptyLabel="Not at a jobsite / not listed" />
         </Field>
       )}
       <Field label="Where exactly (optional)" id="hz-where"><input id="hz-where" maxLength={HAZARD_WHERE_MAX} className={inputClass} value={d.where} onChange={(e) => setD({ ...d, where: e.target.value })} placeholder="Example: back stairs, second floor" /></Field>

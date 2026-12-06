@@ -83,7 +83,9 @@ const launch = () => chromium.launch({ executablePath: process.env.CHROMIUM_PATH
   await q.goto(PAGE); await q.waitForTimeout(800);
   await q.fill("#co-name", "Demo 2"); await q.click("text=Create company"); await q.waitForTimeout(800);
   await q.click("text=Preview"); await q.click("text=Add example history"); await q.waitForTimeout(1500);
-  await q.selectOption("main select", { label: "Example Jobsite" }).catch(() => {}); await q.waitForTimeout(500);
+  await q.fill("#jobsite-pick", "example job").catch(() => {}); await q.waitForTimeout(200);
+  log("2 jobsite search:", (await q.locator("#jobsite-pick-list").innerText().catch(() => "no list")).replace(/\s+/g, " ").slice(0, 120));
+  await q.locator("#jobsite-pick-list [role=option]").first().click().catch(() => {}); await q.waitForTimeout(500);
   log("2 home weather:", (await q.locator("section[aria-label=\"Jobsite weather\"]").innerText().catch(() => "none")).replace(/\s+/g, " ")); await q.locator("section[aria-label=\"Jobsite weather\"]").screenshot({ path: `${OUT}/e-weather.png` }).catch(() => {});
   // Radar: the 6-hour model forecast is its own loop, labelled as a forecast (run time mocked; no network here).
   const tilePng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");

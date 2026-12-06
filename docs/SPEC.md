@@ -1017,3 +1017,11 @@ Every roster person ends as **Signed**, **Not signed**, or **Absent**.
 - **New version while open (2026-12-06):** a page left open (a tab, or the app inside another system) checks for a
   new build when it comes back into view; when one takes over, a note says "A new version of the app is ready" with
   Reload. Before this, an open page kept running the old code until a manual reload (Joe hit this testing the reset).
+
+## Type-to-find jobsites (2026-12-06)
+- With hundreds of jobs from a CRM, the jobsite dropdowns became unusable. Every jobsite picker (Home, the talk's
+  "Where", hazard reports, the safety log) is now one search box: type part of the name, address or job number;
+  every word must match, any order. Best matches first, then nearest when the location is known.
+- **Find nearest:** standing on a pinned jobsite picks it; otherwise the closest five are listed with distances.
+- Searches only the company's own list: no address lookup service, nothing leaves the phone.
+

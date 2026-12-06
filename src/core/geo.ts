@@ -26,13 +26,24 @@ export function nearestJobsite<T extends { latitude: number | null; longitude: n
   sites: T[],
   here: Point,
 ): NearestResult<T> {
-  let best: NearestResult<T> = null;
-  for (const site of sites) {
-    if (site.latitude == null || site.longitude == null) continue;
-    const meters = distanceMeters(here, { latitude: site.latitude, longitude: site.longitude });
-    if (!best || meters < best.meters) best = { site, meters, atSite: meters <= AT_SITE_METERS };
-  }
-  return best;
+  return nearestJobsites(sites, here, 1)[0] ?? null;
+}
+
+/** The closest jobsites with a GPS point, nearest first, each with its distance (for "Find nearest" when you're not
+ *  standing on one). Sites without a point aren't listed. */
+export function nearestJobsites<T extends { latitude: number | null; longitude: number | null }>(
+  sites: T[],
+  here: Point,
+  limit = 5,
+): { site: T; meters: number; atSite: boolean }[] {
+  return sites
+    .filter((s) => s.latitude != null && s.longitude != null)
+    .map((site) => {
+      const meters = distanceMeters(here, { latitude: site.latitude!, longitude: site.longitude! });
+      return { site, meters, atSite: meters <= AT_SITE_METERS };
+    })
+    .sort((a, b) => a.meters - b.meters)
+    .slice(0, limit);
 }
 
 /** "120 ft" up close, "2.4 mi" farther away. US units: crews think in feet and miles. */

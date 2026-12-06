@@ -1,16 +1,18 @@
 "use client";
 
-// "Where are we?" Pick today's jobsite, or let the phone's GPS pick the nearest one.
+// "Where are we?" Type to find today's jobsite (name, address or job number), or let the phone's GPS find the nearest:
+// standing on one picks it; otherwise the closest few are listed, nearest first, to pick from.
 // The choice is remembered on this device per company; the talk flow will read it.
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { listJobsites } from "@/lib/data/company";
 import type { Jobsite } from "@/lib/data/types";
 import { getLocation, LocationError } from "@/lib/location";
-import { formatDistance, nearestJobsite } from "@/core/geo";
+import { formatDistance, nearestJobsites, type Point } from "@/core/geo";
 import { resolveScannedSite } from "@/core/sitelink";
 import { takeScan } from "@/lib/scan";
-import { Button, GroupHeading, Notice, inputClass } from "./ui";
+import { Button, GroupHeading, Notice } from "./ui";
+import { JobsiteSearch, type Suggestion } from "./JobsiteSearch";
 
 const key = (companyId: string) => `tt-jobsite-${companyId}`;
 export function readChosenJobsite(companyId: string): string | null {
@@ -25,6 +27,9 @@ export function JobsitePicker({ companyId, isAdmin, onChange }: { companyId: str
   const [chosen, setChosen] = useState<string>("");
   const [status, setStatus] = useState<{ tone: "info" | "error" | "ok"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [here, setHere] = useState<Point | null>(null);
+  const [nearby, setNearby] = useState<Suggestion<Jobsite>[] | undefined>(undefined);
+  const [listOpen, setListOpen] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -57,11 +62,18 @@ export function JobsitePicker({ companyId, isAdmin, onChange }: { companyId: str
     setBusy(true);
     setStatus({ tone: "info", text: "Finding your location…" });
     try {
-      const here = await getLocation();
-      const r = nearestJobsite(sites, here);
-      if (!r) setStatus({ tone: "error", text: "None of your jobsites has a GPS point yet. Pin them in Admin → Jobsites while on site." });
-      else if (r.atSite) { choose(r.site.id); setStatus({ tone: "ok", text: `You're at ${r.site.name}.` }); }
-      else setStatus({ tone: "info", text: `Closest is ${r.site.name}, ${formatDistance(r.meters)} away. Pick it below if that's right.` });
+      const point = await getLocation();
+      setHere(point);
+      const near = nearestJobsites(sites.filter((x) => x.active !== false), point, 5);
+      const r = near[0];
+      if (!r) setStatus({ tone: "error", text: "None of your jobsites has a GPS point yet. Type the address to find it, or pin them in Admin → Jobsites while on site." });
+      else if (r.atSite) { choose(r.site.id); setNearby(undefined); setStatus({ tone: "ok", text: `You're at ${r.site.name}.` }); }
+      else {
+        // Not standing on one: list the closest, nearest first, to pick from (or type to search).
+        setNearby(near.map((n) => ({ site: n.site, meters: n.meters })));
+        setListOpen(true);
+        setStatus({ tone: "info", text: `Closest is ${r.site.name}, ${formatDistance(r.meters)} away. Pick from the list, or type the address.` });
+      }
     } catch (e) {
       setStatus({ tone: "error", text: e instanceof LocationError ? e.message : String(e) });
     }
@@ -78,10 +90,10 @@ export function JobsitePicker({ companyId, isAdmin, onChange }: { companyId: str
         </p>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
-          <select aria-label="Jobsite" className={`${inputClass} flex-1 basis-48`} value={chosen} onChange={(e) => choose(e.target.value)} disabled={!sites}>
-            <option value="">{sites ? "Pick a jobsite" : "Loading…"}</option>
-            {sites?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
+          <JobsiteSearch id="jobsite-pick" sites={sites ?? []} value={chosen} disabled={!sites} here={here}
+            placeholder={sites ? "Type a name, address or job number" : "Loading…"}
+            suggestions={nearby} open={listOpen} onOpenChange={setListOpen}
+            onChange={(id) => { choose(id); setNearby(undefined); if (id) setStatus(null); }} />
           <Button size="sm" variant="ghost" onClick={findNearest} disabled={!sites || busy}>{busy ? "Locating…" : "Find nearest"}</Button>
         </div>
       )}

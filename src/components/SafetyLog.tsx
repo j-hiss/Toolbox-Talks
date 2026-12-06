@@ -4,6 +4,7 @@
 // summary; approve it for talks; turn findings into crew issues; attach the report. Also the settings for the
 // "Since last talk" section read at talks. Rules: src/core/safetylog.ts. Data: src/lib/data/safety.ts.
 // Names and medical details belong in Details (admins only), never in the crew summary.
+import { JobsiteSearch } from "./JobsiteSearch";
 import { useEffect, useMemo, useState } from "react";
 import {
   CASE_STATUSES, EVENT_KINDS, WINDOW_NAMES, bulletinHeading, caseStatusName, crewSummaryProblems, kindName, sinceLastHint,
@@ -206,10 +207,7 @@ function NewEventForm({ company, jobsites, roster, onDone }: { company: Company;
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id="ev-on" label="Date"><input id="ev-on" type="date" className={inputClass} value={on} max={isoDay(new Date())} onChange={(e) => setOn(e.target.value)} required /></Field>
         <Field id="ev-site" label="Jobsite">
-          <select id="ev-site" className={inputClass} value={jobsiteId} onChange={(e) => setJobsiteId(e.target.value)}>
-            <option value="">Company-wide</option>
-            {jobsites.filter((j) => j.active).map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}
-          </select>
+          <JobsiteSearch id="ev-site" sites={jobsites.filter((j) => j.active)} value={jobsiteId} onChange={setJobsiteId} emptyLabel="Company-wide" />
         </Field>
       </div>
       <Field id="ev-title" label="Short title" hint="for your list">
