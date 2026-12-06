@@ -369,14 +369,19 @@ export function MakeupTag({ weekStart, reason, pill = true }: { weekStart: strin
 /** A panel that slides up from the bottom (a dialog on a computer). Escape or tapping outside closes it. */
 export function Sheet({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: React.ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
+  // The latest onClose, without re-running the effect below: callers pass a new function on every render, and
+  // re-running it moved the focus on every keystroke (typing one letter at a time in any sheet).
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
+    // Focus once, on open (Close comes first, so a phone keyboard doesn't jump up over the sheet).
     panel.current?.querySelector<HTMLElement>("input, select, button")?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current(); };
     window.addEventListener("keydown", onKey);
     return () => { window.removeEventListener("keydown", onKey); prev?.focus?.(); };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="scrim fixed inset-0 z-50 flex items-end justify-center sm:items-center" onClick={onClose}>
