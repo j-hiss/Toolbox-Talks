@@ -955,6 +955,45 @@ async function main() {
         && (await db.query("select count(*)::int as n from public.jobsites where external_id like 'EX-B%' and company_id <> $1", [coA])).rows[0].n === 0);
       check("The shared pieces can't be called directly", await fails(() => as(null, "select private.crm_use_key($1)", [key]))
         && await fails(() => as(userA, "select private.crm_upsert_jobsite($1, 'EX-P', 'x', null, true, 'x', null, null, false)", [coA])));
+      // Crews and their people (0060).
+      const crewsCall = async (k, crews) => (await as(null, "select public.crm_crews(key => $1, crews => $2::jsonb, source => 'example-crm') as r", [k, JSON.stringify(crews)])).rows[0].r;
+      const c1 = await crewsCall(key, [
+        { crew_id: "EX-C1", name: "Example Crew One", members: [
+          { member_id: "EX-L1", name: "Pat Example", language: "es" },
+          { member_id: "EX-L2", name: "Sam Sample" },
+          { member_id: "EX-L3", name: "Gone Person", active: false },
+          { member_id: "", name: "No ID" },
+          { member_id: "EX-L4", name: "Bad Lang", language: "fr" },
+        ] },
+        { crew_id: "EX-C2", name: "Closed Crew", active: false, members: [{ member_id: "EX-L9", name: "Nobody" }] },
+        { crew_id: "", name: "No ID crew" },
+      ]);
+      const team1 = (await db.query("select id, name, company_id from public.teams where external_id = 'EX-C1'")).rows;
+      const ppl1 = (await db.query("select full_name, team_id, preferred_language, active, role_id, phone, company_id from public.people where external_id in ('EX-L1', 'EX-L2') order by external_id")).rows;
+      check("Crews from a CRM: a crew becomes a team with its people (name and language only), closed or new-inactive ones skipped, bad rows come back with a reason",
+        c1.created === 1 && c1.skipped === 1 && c1.errors === 1 && team1.length === 1 && team1[0].company_id === coA
+        && ppl1.length === 2 && ppl1.every((x) => x.team_id === team1[0].id && x.active && x.role_id === null && x.phone === null && x.company_id === coA)
+        && ppl1[0].preferred_language === "es" && c1.results[0].members.created === 2 && c1.results[0].members.skipped === 1
+        && c1.results[0].members.errors.length === 2 && (await db.query("select count(*)::int as n from public.people where external_id in ('EX-L3', 'EX-L9')")).rows[0].n === 0
+        && (await db.query("select count(*)::int as n from public.teams where external_id = 'EX-C2'")).rows[0].n === 0);
+      const c2 = await crewsCall(key, [
+        { crew_id: "EX-C3", name: "Example Crew Two", members: [{ member_id: "EX-L2", name: "Sam Sample" }] },
+        { crew_id: "EX-C1", name: "Example Crew One (renamed)", members: [{ member_id: "EX-L1", name: "Pat Example", active: false }] },
+      ]);
+      const sam = (await db.query("select p.team_id, t.external_id from public.people p join public.teams t on t.id = p.team_id where p.external_id = 'EX-L2'")).rows[0];
+      const pat = (await db.query("select active, deactivated_at, team_id from public.people where external_id = 'EX-L1'")).rows[0];
+      check("Sending again updates, never duplicates: a renamed crew, a person moved to another crew, a person taken off rosters (kept, not deleted)",
+        c2.created === 1 && c2.updated === 1 && sam.external_id === "EX-C3"
+        && pat.active === false && pat.deactivated_at !== null && pat.team_id === team1[0].id
+        && (await db.query("select name from public.teams where external_id = 'EX-C1'")).rows[0].name === "Example Crew One (renamed)"
+        && (await db.query("select count(*)::int as n from public.people where external_id like 'EX-L%'")).rows[0].n === 2
+        && c2.results[1].members.deactivated === 1);
+      check("People and teams made by hand are never touched by the CRM", (await db.query("select count(*)::int as n from public.people where company_id = $1 and external_id is null and external_source is not null", [coA])).rows[0].n === 0);
+      check("A crews call is refused whole for a wrong key, no list, too many crews or members", await fails(() => crewsCall("ttk_" + "0".repeat(40), [{ crew_id: "X", name: "x" }]))
+        && await fails(() => crewsCall(key, [])) && await fails(() => crewsCall(key, Array.from({ length: 101 }, (_, i) => ({ crew_id: `EX-M${i}`, name: "x" }))))
+        && await fails(() => crewsCall(key, [{ crew_id: "EX-BIG", name: "Big", members: Array.from({ length: 2001 }, (_, i) => ({ member_id: `m${i}`, name: "x" })) }])));
+      check("Crews land only in the key's company", (await as(userB, "select id from public.people where external_id like 'EX-L%'")).rows.length === 0
+        && (await as(userB, "select id from public.teams where external_id like 'EX-C%'")).rows.length === 0);
       const kid = (await as(userA, "select id from public.company_api_keys where company_id = $1", [coA])).rows[0].id;
       check("Another company can't revoke A's key", await fails(() => as(userB, "select public.revoke_api_key($1, $2)", [coA, kid])));
       await as(userA, "select public.revoke_api_key($1, $2)", [coA, kid]);
@@ -1528,7 +1567,7 @@ async function main() {
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} isolation checks passed`);
   // Guard against a run that "passes" because checks silently stopped running.
-  const EXPECTED = 528;
+  const EXPECTED = 533;
   if (results.length < EXPECTED) {
     console.error(`Expected at least ${EXPECTED} checks, ran ${results.length}`);
     process.exit(1);

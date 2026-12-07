@@ -1038,3 +1038,15 @@ Every roster person ends as **Signed**, **Not signed**, or **Absent**.
   are none); a search (name, address, job number) over short rows (name · address · job · pinned or not), 50 at a time
   with "Show 50 more". Tap a row to edit that one place; Done closes it.
 
+## Crews from a CRM (migration 0060, 2026-12-07)
+- `POST <project>/rest/v1/rpc/crm_crews` with the same company key: `{"key", "source", "crews": [{"crew_id", "name",
+  "active", "members": [{"member_id", "name", "active", "language"}]}]}`. Up to 100 crews and 2,000 members per call,
+  one call toward the 600 an hour. Per-crew results with member counts (created, updated, deactivated, skipped, errors).
+- A crew becomes a team and its members people on it (crew members who sign; no job title until the company sets one
+  in the app). Names and language only: no phone, email or pay.
+- Upsert keys: crew ID (team) and member ID (person), per company. People and teams made by hand are never touched.
+- Never deletes: `active: false` on a member or the whole crew takes them off rosters and keeps their records. A
+  member sent under another crew moves to it. A closed crew or person that isn't here yet is skipped.
+- The CRM is the source of truth for what it sends: a rename in the app is overwritten by its next send.
+- Then at a talk the presenter picks the team and checks who's there (the existing roster).
+
