@@ -2,6 +2,8 @@
 // Each item belongs to the account that saved it, so on a shared phone it only uploads under that account.
 // Used by inspections; the talk outbox (./outbox.ts) and trainer cards (./cardOutbox.ts) follow the same rules and
 // can move onto this when they're next changed.
+import { deviceStore } from "./deviceStore";
+
 export type Queued<T> = { id: string; userId: string | null; item: T; queuedAt: string; lastError: string | null };
 
 export type Queue<T> = {
@@ -14,9 +16,10 @@ export type Queue<T> = {
 
 export function createQueue<T>(key: string, fullMessage: string): Queue<T> {
   const listeners = new Set<() => void>();
-  const read = (): Queued<T>[] => { try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; } };
+  if (typeof window !== "undefined") deviceStore().onLoaded(() => listeners.forEach((l) => l()));
+  const read = (): Queued<T>[] => { try { return JSON.parse(deviceStore().getItem(key) || "[]"); } catch { return []; } };
   const write = (items: Queued<T>[]) => {
-    try { localStorage.setItem(key, JSON.stringify(items)); } catch { throw new Error(fullMessage); }
+    try { deviceStore().setItem(key, JSON.stringify(items)); } catch { throw new Error(fullMessage); }
     listeners.forEach((l) => l());
   };
   let flushing: Promise<{ sent: number; failed: number }> | null = null;

@@ -31,7 +31,9 @@ import { WeatherCard } from "@/components/Weather";
 import type { Jobsite } from "@/lib/data/types";
 import { useEffect, useState } from "react";
 import { planReminders } from "@/core/reminders";
-import { applyReminders, remindersOn, remindersSupported, setReminders } from "@/lib/reminders";
+import { applyReminders, declineReminders, onReminderTap, readTalkTime, remindersChosen, remindersOn, remindersSupported, saveTalkTime, setReminders, takeReminderTap } from "@/lib/reminders";
+import { ReminderOffer, ReminderSettings } from "@/components/Reminders";
+import { toast } from "@/components/toast";
 import { useRouter } from "next/navigation";
 import { Button, GroupHeading, Notice, Shell } from "@/components/ui";
 
@@ -60,6 +62,14 @@ function Home({ m }: { m: Membership }) {
   const last = readLastSetup(co.id);
   const lastCrew = last?.teamId === "all" ? "All teams" : st?.teams.find((t) => t.id === last?.teamId)?.name;
   const [remind, setRemind] = useState(() => remindersOn());
+  const [talkTime, setTalkTime] = useState(() => readTalkTime());
+  const [offer, setOffer] = useState(() => remindersSupported() && !remindersChosen());
+  const toggleReminders = async (on: boolean) => {
+    const now = await setReminders(on).catch(() => false);
+    if (on && !now) { declineReminders(); toast("Notifications are off for this app. Turn them on in the phone's Settings, then try again."); }
+    setRemind(now); setOffer(false);
+  };
+  const changeTalkTime = (t: typeof talkTime) => { saveTalkTime(t); setTalkTime(readTalkTime()); };
   const tracked = useTrackedChecks(co.id, co.industry);
   const nextWeek = plan[nextIdx];
   const crewGrid = st?.week.find((g) => g.teamId === (last?.teamId || null))?.weeks[0]?.tally;
@@ -71,6 +81,8 @@ function Home({ m }: { m: Membership }) {
       today: new Date(),
       thisWeekTitle: talk?.content.en.title ?? null,
       nextWeekTitle: findTalk(nextWeek?.talkId)?.content.en.title ?? null,
+      upcoming: upcoming.map(({ w, t }) => ({ start: w.monday, weeks: w.weeks, title: t.content.en.title })),
+      talkTime,
       crewName: lastCrew ?? null,
       crewDone: !!crewGrid && crewGrid.expected > 0 && crewGrid.on_time >= crewGrid.expected,
       expiringSoon: st.expiringSoon,
@@ -78,11 +90,23 @@ function Home({ m }: { m: Membership }) {
       inspections: tracked,
     })).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [st, remind, talk?.id, nextWeek?.key, tracked]);
+  }, [st, remind, talk?.id, nextWeek?.key, tracked, talkTime]);
   const start = (talkId: string | null) => {
     newDraft(co.id, talkId, readChosenJobsite(co.id) ?? "");
     router.push("/talk/");
   };
+  // A tapped talk reminder: carry on with the talk in progress, or start this period's talk.
+  const canStart = !!(week && talk && canPresent(m.access));
+  useEffect(() => {
+    const go = () => {
+      if (!canStart || !takeReminderTap("talk")) return;
+      if (draft) router.push("/talk/");
+      else start(week!.talkId);
+    };
+    go();
+    return onReminderTap(go);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canStart, !!draft]);
 
   return (
     <Shell>
@@ -123,6 +147,10 @@ function Home({ m }: { m: Membership }) {
             </span>
           </Notice>
         </div>
+      )}
+
+      {offer && canPresent(m.access) && (
+        <ReminderOffer talkTime={talkTime} onYes={() => void toggleReminders(true)} onNo={() => { declineReminders(); setOffer(false); }} />
       )}
 
       {/* One column on phones; on a big screen the week sits on the left and the jobsite, weather and what's coming on the right. */}
@@ -223,12 +251,9 @@ function Home({ m }: { m: Membership }) {
 
       <div className="mt-10 border-t border-line pt-4 text-sm">
         {remindersSupported() ? (
-          <label className="flex min-h-11 items-center justify-between gap-3">
-            <span><b>Reminders on this phone</b><small className="block text-muted">Monday: this week&apos;s talk · Thursday: if your team hasn&apos;t had it · makeups running out</small></span>
-            <input type="checkbox" className="h-6 w-6 accent-[var(--brand)]" checked={remind} onChange={async (e) => setRemind(await setReminders(e.target.checked))} />
-          </label>
+          <ReminderSettings on={remind} onToggle={(on) => void toggleReminders(on)} talkTime={talkTime} onTime={changeTalkTime} />
         ) : (
-          <p className="text-muted">Phone reminders (Monday&apos;s talk, Thursday nudge, makeups running out) come with the iPhone and Android app.</p>
+          <p className="text-muted">Talk-day reminders on the phone (tap one to start the talk) come with the iPhone and Android app.</p>
         )}
       </div>
 

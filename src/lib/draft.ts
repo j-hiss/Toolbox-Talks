@@ -9,6 +9,7 @@ import { readLastSetup } from "./lastSetup";
 import type { SinceLastDraft } from "./sinceLast";
 import { emptyPlan, PRETASK_TALK_ID, type PretaskPlan } from "@/core/pretask";
 import { readSiteEmergency } from "./lastSetup";
+import { deviceStore } from "./deviceStore";
 
 export type TalkDraft = {
   clientId: string;
@@ -65,11 +66,13 @@ export type DraftIssue = { clientId: string; description: string; ownerId: strin
 
 const key = (companyId: string) => `tt-draft-${companyId}`;
 const listeners = new Set<() => void>();
+// The phone app loads saved work back from its files at start; read again when it has (./deviceStore.ts).
+if (typeof window !== "undefined") deviceStore().onLoaded(() => listeners.forEach((l) => l()));
 const cache = new Map<string, { raw: string | null; draft: TalkDraft | null }>();
 
 export function readDraft(companyId: string): TalkDraft | null {
   let raw: string | null = null;
-  try { raw = localStorage.getItem(key(companyId)); } catch { /* no storage */ }
+  try { raw = deviceStore().getItem(key(companyId)); } catch { /* no storage */ }
   const hit = cache.get(companyId);
   if (hit && hit.raw === raw) return hit.draft;
   let draft: TalkDraft | null = null;
@@ -87,13 +90,13 @@ function upgrade(raw: unknown): TalkDraft {
 }
 
 export function writeDraft(d: TalkDraft) {
-  try { localStorage.setItem(key(d.companyId), JSON.stringify(d)); } catch { /* full storage: keeps working in memory */ }
+  try { deviceStore().setItem(key(d.companyId), JSON.stringify(d)); } catch { /* full storage (website): keeps working in memory */ }
   cache.set(d.companyId, { raw: JSON.stringify(d), draft: d });
   listeners.forEach((l) => l());
 }
 
 export function clearDraft(companyId: string) {
-  try { localStorage.removeItem(key(companyId)); } catch { /* fine */ }
+  try { deviceStore().removeItem(key(companyId)); } catch { /* fine */ }
   cache.delete(companyId);
   listeners.forEach((l) => l());
 }

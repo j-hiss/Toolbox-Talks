@@ -4,6 +4,7 @@
 // Each saved talk belongs to the account that gave it: on a shared phone, someone else signing in never uploads it
 // under their name; it waits until its own account signs in again (security review, 2026-10-10).
 import type { AttendeeRow, IssuePayload, RecordPayload } from "@/core/record";
+import { deviceStore } from "./deviceStore";
 
 export type OutboxItem = {
   record: RecordPayload;
@@ -16,6 +17,8 @@ export type OutboxItem = {
 
 const KEY = "tt-outbox";
 const listeners = new Set<() => void>();
+// The phone app loads saved work back from its files at start; read again when it has (./deviceStore.ts).
+if (typeof window !== "undefined") deviceStore().onLoaded(() => listeners.forEach((l) => l()));
 
 // The signed-in account (set by the session). Only its own saved talks are listed and uploaded.
 let currentUser: string | null = null;
@@ -26,11 +29,11 @@ export function setOutboxUser(userId: string | null) {
 const mine = (i: OutboxItem) => !i.userId || i.userId === currentUser;
 
 function read(): OutboxItem[] {
-  try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; }
+  try { return JSON.parse(deviceStore().getItem(KEY) || "[]"); } catch { return []; }
 }
 function write(items: OutboxItem[]) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(items));
+    deviceStore().setItem(KEY, JSON.stringify(items));
   } catch {
     throw new Error("This phone is out of storage for saved talks. Connect to upload the waiting talks, then try again.");
   }

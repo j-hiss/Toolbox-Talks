@@ -333,9 +333,24 @@ customer #1, not a special case.
   one transaction). Records → Issues lists open (overdue first) and fixed; tap to reassign, change the date, or mark
   fixed with a note (Undo). What was raised never changes; nothing is deleted. Shown on the record, its PDF ("status
   when printed"), Home and Reports (raised, open/overdue, average days to fix).
-- **Reminders (phone app only):** a per-phone switch on Home. The phone schedules its own notifications, no server:
-  Monday 6:30 AM this week's talk; Thursday noon if this phone's usual crew hasn't had it; next morning when makeups
-  run out within 7 days. Rescheduled every time Home opens. The office's weekly email is separate (migration 0056).
+- **Reminders (phone app only):** a per-phone switch on Home, offered once in a card near the top ("Get a reminder on
+  talk day?"; "Not now" stops the offer). The phone schedules its own notifications, no server, works offline:
+  - **Talk day:** each phone picks the day (Monday to Saturday) and time its crew holds the talk; Monday 6:30 AM until
+    changed. The talk reminder comes then, for this period and the next two, so a phone that isn't opened for a couple
+    of weeks still gets them.
+  - **Not done yet:** three days after the talk day at noon, Friday noon at the latest (a Friday or Saturday crew: the
+    same day at 3 PM), if this phone's usual crew hasn't had it.
+  - Next morning when makeups run out within 7 days; 6:45 AM for inspections due.
+  - **Tap to start:** tapping a talk reminder opens the app on that talk (resumes the one in progress, or starts this
+    period's talk). Makeups open Home; inspections open Inspections. Works when the app was closed.
+  - Rescheduled every time Home opens. If the phone's notifications are off, Home says to turn them on in Settings.
+  The office's weekly email is separate (migration 0056).
+- **Saved on the phone, for real (phone app, 2026-12-07):** talks waiting for signal (with signatures and photos), the
+  talk in progress, trainer cards, hazard reports and inspections are kept in a file in the app's own folder as well as
+  in the web view's storage (`src/lib/deviceStore.ts`). The phone can clear web-view storage when it runs low on space,
+  and it holds only about 5 MB; the file has neither problem. The file is excluded from iCloud backup (signatures are
+  private). **To do when `android/` is generated:** exclude `device-store/` from Android Auto Backup the same way.
+  On the website the browser is asked to keep the site's storage (`navigator.storage.persist`).
 
 ## Running a talk (built)
 - **Home → Start this talk** opens this week's talk (locked for the week). **Make up a missed week** picks a past week

@@ -77,14 +77,15 @@ describe("people import", () => {
   });
 });
 
-import { planReminders } from "./reminders";
+import { planReminders, cleanTalkTime, talkTimeLabel, DEFAULT_TALK_TIME } from "./reminders";
 describe("reminders", () => {
   const base = { thisWeekTitle: "Ladders", nextWeekTitle: "Heat", crewName: "Crew 1", crewDone: false, expiringSoon: 0 };
-  it("Monday morning: this week's talk, then Thursday's nudge", () => {
+  it("Monday morning: this week's talk, next week's, then Thursday's nudge", () => {
     const r = planReminders({ ...base, today: new Date(2026, 9, 5, 5, 0) }); // Mon 5:00 AM
-    expect(r.map((x) => [x.id, x.at.toString().slice(0, 21), x.body])).toEqual([
-      [101, "Mon Oct 05 2026 06:30", "Ladders"],
-      [102, "Thu Oct 08 2026 12:00", "Crew 1 still needs this week's talk: Ladders"],
+    expect(r.map((x) => [x.id, x.at.toString().slice(0, 21), x.body, x.action])).toEqual([
+      [101, "Mon Oct 05 2026 06:30", "Ladders", "talk"],
+      [105, "Mon Oct 12 2026 06:30", "Heat", "talk"],
+      [102, "Thu Oct 08 2026 12:00", "Crew 1 still needs this week's talk: Ladders", "talk"],
     ]);
   });
   it("mid-week: next Monday's talk; no nudge once the crew is done; makeups running out", () => {
@@ -101,6 +102,54 @@ describe("reminders", () => {
       [101, "Mon Nov 02 2026 06:30", "New toolbox talk"],
       [102, "Thu Oct 29 2026 12:00", "Toolbox talk not done yet"],
     ]);
+  });
+});
+
+describe("talk-day reminders", () => {
+  const base = { thisWeekTitle: "Ladders", nextWeekTitle: null, crewName: "Crew 1", crewDone: false, expiringSoon: 0 };
+  const upcoming = [
+    { start: new Date(2026, 9, 12), weeks: 1, title: "Heat" },
+    { start: new Date(2026, 9, 19), weeks: 1, title: "Harness" },
+    { start: new Date(2026, 9, 26), weeks: 1, title: "Silica" },
+  ];
+  const fmt = (r: ReturnType<typeof planReminders>) => r.map((x) => [x.id, x.at.toString().slice(0, 21), x.body]);
+  it("schedules three talk days ahead, so a phone left closed for two weeks still gets them", () => {
+    const r = planReminders({ ...base, today: new Date(2026, 9, 7, 9, 0), crewDone: true, upcoming }); // Wed
+    expect(fmt(r)).toEqual([
+      [101, "Mon Oct 12 2026 06:30", "Heat"],
+      [105, "Mon Oct 19 2026 06:30", "Harness"],
+      [106, "Mon Oct 26 2026 06:30", "Silica"],
+    ]);
+  });
+  it("a Tuesday 7:15 AM crew: reminded Tuesday, nudged Friday noon", () => {
+    const talkTime = { day: 2, hour: 7, minute: 15 };
+    const r = planReminders({ ...base, today: new Date(2026, 9, 5, 9, 0), upcoming: upcoming.slice(0, 1), talkTime }); // Mon
+    expect(fmt(r)).toEqual([
+      [101, "Tue Oct 06 2026 07:15", "Ladders"],
+      [105, "Tue Oct 13 2026 07:15", "Heat"],
+      [102, "Fri Oct 09 2026 12:00", "Crew 1 still needs this week's talk: Ladders"],
+    ]);
+  });
+  it("a Friday crew is nudged the same afternoon; a Saturday crew too", () => {
+    const fri = planReminders({ ...base, today: new Date(2026, 9, 5, 9, 0), talkTime: { day: 5, hour: 6, minute: 0 } });
+    expect(fmt(fri)).toEqual([[101, "Fri Oct 09 2026 06:00", "Ladders"], [102, "Fri Oct 09 2026 15:00", "Crew 1 still needs this week's talk: Ladders"]]);
+    const sat = planReminders({ ...base, today: new Date(2026, 9, 5, 9, 0), talkTime: { day: 6, hour: 7, minute: 0 } });
+    expect(sat.map((x) => x.at.toString().slice(0, 21))).toEqual(["Sat Oct 10 2026 07:00", "Sat Oct 10 2026 15:00"]);
+  });
+  it("taps: talks start the talk, makeups open Home, inspections open Inspections", () => {
+    const never = { id: "x", title: "X", when: "daily" as const, last: null };
+    const r = planReminders({ ...base, today: new Date(2026, 9, 5, 5, 0), expiringSoon: 1, inspections: [never] });
+    expect(Object.fromEntries(r.map((x) => [x.id, x.action]))).toEqual({ 101: "talk", 102: "talk", 103: "home", 104: "inspect" });
+  });
+  it("a bad saved talk time falls back to Monday 6:30 AM", () => {
+    expect(cleanTalkTime({ day: 0, hour: 6, minute: 30 })).toEqual(DEFAULT_TALK_TIME);
+    expect(cleanTalkTime({ day: 7, hour: 6, minute: 30 })).toEqual(DEFAULT_TALK_TIME);
+    expect(cleanTalkTime({ day: 3, hour: 24, minute: 0 })).toEqual(DEFAULT_TALK_TIME);
+    expect(cleanTalkTime(null)).toEqual(DEFAULT_TALK_TIME);
+    expect(cleanTalkTime({ day: 3, hour: 14, minute: 5 })).toEqual({ day: 3, hour: 14, minute: 5 });
+    expect(talkTimeLabel({ day: 3, hour: 14, minute: 5 })).toBe("Wednesday at 2:05 PM");
+    expect(talkTimeLabel(DEFAULT_TALK_TIME)).toBe("Monday at 6:30 AM");
+    expect(talkTimeLabel({ day: 1, hour: 0, minute: 0 })).toBe("Monday at 12:00 AM");
   });
 });
 
@@ -143,6 +192,6 @@ describe("reminder ids", () => {
     const never = { id: "x", title: "X", when: "daily" as const, last: null };
     const r = planReminders({ today: new Date(2026, 9, 5, 5, 0), thisWeekTitle: "A", nextWeekTitle: "B", crewName: null, crewDone: false, expiringSoon: 1, inspections: [never] });
     expect(r.every((x) => (REMINDER_IDS as readonly number[]).includes(x.id))).toBe(true);
-    expect(new Set(r.map((x) => x.id)).size).toBe(4);
+    expect(new Set(r.map((x) => x.id)).size).toBe(5);
   });
 });

@@ -4,6 +4,7 @@
 // on the phone (SHEET_MAX_SIDE keeps printed card text readable); a PDF is kept as it is, up to 3 MB.
 import type { NewCert } from "@/lib/data/certs";
 import { SHEET_MAX_SIDE, shrinkPhoto } from "@/lib/photo";
+import { deviceStore } from "./deviceStore";
 
 export type QueuedCard = {
   clientId: string; companyId: string; trainerId: string; userId: string | null;
@@ -15,12 +16,14 @@ export type QueuedCard = {
 const KEY = "tt-card-outbox";
 const MAX_PDF_CHARS = 4_200_000; // about 3 MB once encoded
 const listeners = new Set<() => void>();
+// The phone app loads saved work back from its files at start; read again when it has (./deviceStore.ts).
+if (typeof window !== "undefined") deviceStore().onLoaded(() => listeners.forEach((l) => l()));
 
 function read(): QueuedCard[] {
-  try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; }
+  try { return JSON.parse(deviceStore().getItem(KEY) || "[]"); } catch { return []; }
 }
 function write(items: QueuedCard[]) {
-  try { localStorage.setItem(KEY, JSON.stringify(items)); }
+  try { deviceStore().setItem(KEY, JSON.stringify(items)); }
   catch { throw new Error("This phone is out of room for saved cards. Connect to send the waiting cards, then try again."); }
   listeners.forEach((l) => l());
 }
